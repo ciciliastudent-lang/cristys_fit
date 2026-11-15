@@ -249,7 +249,68 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+  // ---------- UPDATE (edit an item's name) ----------
 
+  void _editItem(int index) {
+    final old = _wardrobe[_category][index];
+    final controller = TextEditingController(text: old.name);
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Edit ${categorySingular[_category]}'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Name'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final newName = controller.text.trim();
+              if (newName.isEmpty) return;
+              setState(() {
+                _wardrobe[_category][index] = ClothingItem(
+                  newName,
+                  old.color,
+                  png: old.png,
+                  scale: old.scale,
+                  dx: old.dx,
+                  dy: old.dy,
+                );
+              });
+              Navigator.pop(ctx);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    ).then((_) => controller.dispose());
+  }
+
+  // ---------- DELETE ----------
+
+  void _deleteItem(int index) {
+    final list = _wardrobe[_category];
+
+    if (list.length <= 1) {
+      _snack('Keep at least one ${categorySingular[_category]} in your wardrobe.');
+      return;
+    }
+
+    setState(() {
+      list.removeAt(index);
+      if (_picked[_category] > index) {
+        _picked[_category]--;
+      } else if (_picked[_category] >= list.length) {
+        _picked[_category] = list.length - 1;
+      }
+    });
+  }
   // ---------- UI ----------
 
   @override
@@ -407,34 +468,70 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           const SizedBox(height: 14),
-          SizedBox(
-            height: 92,
+                    SizedBox(
+            height: 150,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               itemCount: items.length,
               itemBuilder: (context, i) {
                 final selected = i == _picked[_category];
                 final item = items[i];
-                return GestureDetector(
-                  onTap: () => setState(() => _picked[_category] = i),
-                  child: Container(
-                    width: 84,
-                    margin: const EdgeInsets.only(right: 12),
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      color: item.png == null ? item.color : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: selected ? AppColors.ink : Colors.transparent,
-                        width: 2,
-                      ),
-                    ),
-                    child: item.png == null
-                        ? null
-                        : Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: Image.memory(item.png!, fit: BoxFit.contain),
+                return Container(
+                  width: 84,
+                  margin: const EdgeInsets.only(right: 12),
+                  child: Column(
+                    children: [
+                      GestureDetector(
+                        onTap: () => setState(() => _picked[_category] = i),
+                        child: Container(
+                          width: 84,
+                          height: 84,
+                          clipBehavior: Clip.antiAlias,
+                          decoration: BoxDecoration(
+                            color: item.png == null ? item.color : Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: selected ? AppColors.ink : Colors.transparent,
+                              width: 2,
+                            ),
                           ),
+                          child: item.png == null
+                              ? null
+                              : Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: Image.memory(item.png!, fit: BoxFit.contain),
+                                ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11, color: AppColors.ink),
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          IconButton(
+                            tooltip: 'Edit',
+                            icon: const Icon(Icons.edit_outlined),
+                            iconSize: 18,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 36, minHeight: 32),
+                            onPressed: () => _editItem(i),
+                          ),
+                          IconButton(
+                            tooltip: 'Delete',
+                            icon: const Icon(Icons.delete_outline),
+                            iconSize: 18,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 36, minHeight: 32),
+                            onPressed: () => _deleteItem(i),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 );
               },
